@@ -1,0 +1,1111 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>離乳食管理アプリ（Web版）</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        --bg:#FFF6EC;
+        --surface:#FFFFFF;
+        --surface2:#FFF1E2;
+        --ink:#3B2A24;
+        --ink-soft:#7A655C;
+        --line:#F0DCC8;
+        --accent:#F2603E;
+        --accent-ink:#FFFFFF;
+        --accent-soft:#FFE3D9;
+        --green:#2E9E6B;
+        --green-soft:#DDF2E6;
+        --gold:#D98E04;
+        --gold-soft:#FCEFD2;
+        --red:#D64541;
+        --red-soft:#FBE3E1;
+        --blue:#2E7FC2;
+        --blue-soft:#E0EFFA;
+        --shadow:0 2px 10px rgba(120,66,30,.08);
+        --radius:18px;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#211915;
+          --surface:#2E211B;
+          --surface2:#3A2A21;
+          --ink:#F7EAE0;
+          --ink-soft:#C4A99B;
+          --line:#4A352A;
+          --accent:#FF7A5C;
+          --accent-ink:#2A150E;
+          --accent-soft:#4E2C22;
+          --green:#4CC084;
+          --green-soft:#1E3A2B;
+          --gold:#F0B23E;
+          --gold-soft:#42351A;
+          --red:#FF8A80;
+          --red-soft:#472523;
+          --blue:#6FB3E8;
+          --blue-soft:#1E3447;
+          --shadow:0 2px 10px rgba(0,0,0,.35);
+        }
+      }
+      *{ box-sizing:border-box; }
+      html{ -webkit-text-size-adjust:100%; }
+      body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+        font-size:16px; line-height:1.55;
+      }
+      button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){ min-height:2.5rem; }
+      button{ font-family:inherit; cursor:pointer; }
+      input,select,textarea{ font-family:inherit; font-size:1rem; color:var(--ink); }
+      :focus-visible{ outline:3px solid var(--blue); outline-offset:2px; border-radius:6px; }
+
+      .wrap{ max-width:780px; margin:0 auto; padding:14px 14px 40px; }
+
+      /* ===== baby summary header ===== */
+      .baby-head{
+        background:var(--surface); border:1px solid var(--line); border-radius:22px;
+        box-shadow:var(--shadow); padding:16px 18px; display:flex; gap:14px; align-items:center; flex-wrap:wrap;
+      }
+      .baby-face{
+        width:56px; height:56px; border-radius:50%; flex:0 0 auto;
+        background:var(--accent-soft); display:grid; place-items:center;
+      }
+      .baby-face svg{ width:36px; height:36px; }
+      .baby-head h1{ font-size:1.25rem; margin:0; font-weight:800; letter-spacing:.02em; }
+      .baby-head .sub{ color:var(--ink-soft); font-size:.88rem; margin-top:2px; }
+      .stage-chip{
+        margin-left:auto; background:var(--green-soft); color:var(--green);
+        font-weight:800; padding:8px 14px; border-radius:999px; font-size:.95rem; white-space:nowrap;
+      }
+      .stage-chip small{ display:block; font-size:.72rem; font-weight:500; color:var(--ink-soft); text-align:center; }
+
+      /* ===== tabs ===== */
+      nav.tabs{
+        position:sticky; top:8px; z-index:40;
+        background:var(--surface); border:1px solid var(--line); border-radius:16px;
+        box-shadow:var(--shadow);
+        display:flex; padding:6px; margin:14px 0 0;
+      }
+      nav.tabs button{
+        flex:1; background:none; border:0; color:var(--ink-soft);
+        display:flex; flex-direction:column; align-items:center; gap:2px;
+        font-size:.78rem; font-weight:700; padding:6px 2px; border-radius:12px; min-height:52px; white-space:nowrap;
+      }
+      nav.tabs button svg{ width:23px; height:23px; }
+      nav.tabs button[aria-selected="true"]{ color:var(--accent); background:var(--accent-soft); }
+      @media (min-width:760px){
+        nav.tabs button{ flex-direction:row; justify-content:center; gap:7px; font-size:.9rem; min-height:44px; }
+      }
+
+      section.tab{ display:none; margin-top:16px; }
+      section.tab.active{ display:block; }
+      .card{
+        background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+        box-shadow:var(--shadow); padding:16px; margin-bottom:16px;
+      }
+      .card h2{ font-size:1.08rem; margin:0 0 4px; font-weight:800; display:flex; align-items:center; gap:8px; }
+      .card h2 .dot{ width:10px; height:10px; border-radius:50%; background:var(--accent); flex:0 0 auto; }
+      .hint{ color:var(--ink-soft); font-size:.85rem; margin:0 0 10px; }
+      .empty{
+        border:2px dashed var(--line); border-radius:14px; padding:22px 14px; text-align:center;
+        color:var(--ink-soft); font-size:.92rem; background:var(--surface2);
+      }
+
+      /* ===== forms ===== */
+      .row{ display:flex; gap:10px; flex-wrap:wrap; }
+      .field{ display:flex; flex-direction:column; gap:4px; flex:1 1 140px; }
+      .field label{ font-size:.8rem; font-weight:700; color:var(--ink-soft); }
+      .field input,.field select,.field textarea{
+        border:1.5px solid var(--line); border-radius:10px; padding:8px 10px; background:var(--surface); width:100%;
+      }
+      textarea{ min-height:64px; resize:vertical; }
+
+      .cat-label{ font-weight:800; font-size:.9rem; margin:14px 0 6px; color:var(--ink-soft); }
+      .chips{ display:flex; flex-wrap:wrap; gap:8px; }
+      .chip{
+        border:1.5px solid var(--line); background:var(--surface); color:var(--ink);
+        border-radius:999px; padding:8px 14px; font-size:.95rem; font-weight:500; min-height:42px;
+        display:inline-flex; align-items:center; gap:6px;
+      }
+      .chip .new-dot{ width:8px; height:8px; border-radius:50%; background:var(--gold); flex:0 0 auto; }
+      .chip[aria-pressed="true"]{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:700; }
+      .chip[aria-pressed="true"] .new-dot{ background:#fff; }
+      .chip.alg{ border-color:var(--red); }
+      .chip .alg-tag{ font-size:.68rem; font-weight:800; color:var(--red); border:1px solid var(--red); border-radius:5px; padding:0 4px; }
+      .chip[aria-pressed="true"] .alg-tag{ color:#fff; border-color:#fff; }
+      .chip .warn-tag{ font-size:.68rem; font-weight:800; color:#fff; background:var(--red); border-radius:5px; padding:1px 5px; }
+      button, input, select, textarea, summary{ scroll-margin-top:92px; scroll-margin-bottom:24px; }
+
+      .plate{ margin-top:14px; display:flex; flex-direction:column; gap:10px; }
+      .plate-item{ background:var(--surface2); border-radius:12px; padding:10px 12px; }
+      .plate-item .pi-head{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+      .plate-item .pi-name{ font-weight:800; }
+      .first-badge{ background:var(--gold); color:#fff; font-size:.7rem; font-weight:800; border-radius:6px; padding:2px 7px; }
+      .pi-remove{ background:none; border:0; color:var(--ink-soft); font-size:1.15rem; min-height:36px; min-width:36px; border-radius:8px; }
+      .seg{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+      .seg button{
+        border:1.5px solid var(--line); background:var(--surface); border-radius:999px;
+        padding:4px 12px; font-size:.85rem; min-height:38px; color:var(--ink);
+      }
+      .seg button[aria-pressed="true"]{ background:var(--green); border-color:var(--green); color:#fff; font-weight:700; }
+
+      .btn{
+        border:0; border-radius:12px; padding:10px 18px; font-size:1rem; font-weight:800; min-height:48px;
+        display:inline-flex; align-items:center; justify-content:center; gap:8px;
+      }
+      .btn-primary{ background:var(--accent); color:var(--accent-ink); width:100%; margin-top:16px; font-size:1.08rem; }
+      .btn-ghost{ background:var(--surface2); color:var(--ink); border:1.5px solid var(--line); }
+      .btn-small{ min-height:40px; padding:6px 14px; font-size:.9rem; }
+      .btn-danger-ghost{ background:none; color:var(--red); border:1.5px solid var(--red-soft); }
+
+      /* ===== log history ===== */
+      .log-day{ font-weight:800; margin:18px 0 8px; font-size:.95rem; color:var(--ink-soft); }
+      .log-entry{ background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:10px; box-shadow:var(--shadow); }
+      .log-top{ display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+      .log-time{ font-weight:800; }
+      .meal-tag{ background:var(--blue-soft); color:var(--blue); font-size:.75rem; font-weight:800; border-radius:6px; padding:2px 8px; }
+      .log-items{ margin:8px 0 0; padding:0; list-style:none; }
+      .log-items li{ display:flex; justify-content:space-between; gap:8px; padding:3px 0; border-bottom:1px dashed var(--line); }
+      .log-items li:last-child{ border-bottom:0; }
+      .log-items .amt{ color:var(--ink-soft); font-size:.88rem; white-space:nowrap; }
+      .log-meta{ margin-top:8px; font-size:.88rem; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+      .react-tag{ background:var(--green-soft); color:var(--green); font-weight:700; border-radius:6px; padding:2px 8px; }
+      .symp-tag{ background:var(--red-soft); color:var(--red); font-weight:700; border-radius:6px; padding:2px 8px; }
+      .log-memo{ color:var(--ink-soft); }
+      .log-del{ margin-left:auto; background:none; border:0; color:var(--ink-soft); font-size:.82rem; min-height:36px; padding:4px 8px; }
+
+      /* ===== food checklist ===== */
+      .progress-wrap{ background:var(--surface2); border-radius:999px; height:14px; overflow:hidden; margin:8px 0 4px; }
+      .progress-bar{ background:var(--green); height:100%; border-radius:999px; transition:width .3s; }
+      .food-row{ display:flex; align-items:center; gap:10px; padding:10px 2px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+      .food-row:last-child{ border-bottom:0; }
+      .food-main{ flex:1 1 150px; min-width:0; }
+      .food-name{ font-weight:700; display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+      .food-sub{ font-size:.8rem; color:var(--ink-soft); }
+      .alg-badge{ background:var(--red); color:#fff; font-size:.68rem; font-weight:800; border-radius:5px; padding:1px 6px; }
+      .note-badge{ background:var(--gold-soft); color:var(--gold); font-size:.72rem; font-weight:700; border-radius:5px; padding:1px 6px; }
+      .status-btn{
+        border-radius:999px; border:1.5px solid var(--line); background:var(--surface);
+        padding:6px 16px; font-weight:800; min-height:42px; min-width:96px;
+      }
+      .status-btn.tried{ background:var(--green); border-color:var(--green); color:#fff; }
+      .pref-seg{ display:flex; gap:5px; }
+      .pref-seg button{ border:1.5px solid var(--line); background:var(--surface); border-radius:8px; padding:4px 10px; font-size:.8rem; min-height:36px; }
+      .pref-seg button[aria-pressed="true"]{ background:var(--gold); border-color:var(--gold); color:#fff; font-weight:700; }
+      .symp-flag{ color:var(--red); font-weight:700; font-size:.8rem; }
+      table.check-table{ width:100%; border-collapse:collapse; font-size:.9rem; }
+      table.check-table th, table.check-table td{ border:1px solid var(--line); padding:7px 9px; text-align:left; }
+      table.check-table th{ background:var(--surface2); }
+      .view-toggle{ display:flex; gap:8px; margin-bottom:6px; }
+
+      /* ===== stock ===== */
+      .stock-row{ display:flex; align-items:center; gap:10px; padding:11px 2px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+      .stock-row:last-child{ border-bottom:0; }
+      .stock-main{ flex:1 1 140px; }
+      .stock-name{ font-weight:800; }
+      .stock-sub{ font-size:.8rem; color:var(--ink-soft); }
+      .age-badge{ font-size:.75rem; font-weight:800; border-radius:6px; padding:2px 8px; background:var(--green-soft); color:var(--green); }
+      .age-badge.old{ background:var(--red-soft); color:var(--red); }
+      .age-badge.mid{ background:var(--gold-soft); color:var(--gold); }
+      .count-ctl{ display:flex; align-items:center; gap:8px; }
+      .count-ctl button{
+        width:42px; height:42px; border-radius:50%; border:1.5px solid var(--line);
+        background:var(--surface); font-size:1.2rem; font-weight:800; min-height:42px; line-height:1;
+      }
+      .count-num{ font-weight:800; font-size:1.15rem; min-width:52px; text-align:center; }
+      .count-num small{ font-size:.75rem; color:var(--ink-soft); font-weight:500; }
+
+      /* ===== summary ===== */
+      .month-nav{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+      .month-nav button{ border:1.5px solid var(--line); background:var(--surface); border-radius:10px; padding:8px 16px; font-weight:800; min-height:44px; }
+      .month-title{ font-size:1.15rem; font-weight:800; }
+      .stat-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:12px; }
+      .stat{ background:var(--surface2); border-radius:14px; padding:12px 8px; text-align:center; }
+      .stat .num{ font-size:1.5rem; font-weight:800; color:var(--accent); }
+      .stat .lbl{ font-size:.75rem; color:var(--ink-soft); font-weight:700; }
+      .bar-row{ display:flex; align-items:center; gap:10px; margin:7px 0; font-size:.9rem; }
+      .bar-row .b-lbl{ flex:0 0 92px; font-weight:700; }
+      .bar-track{ flex:1; background:var(--surface2); border-radius:999px; height:16px; overflow:hidden; }
+      .bar-fill{ height:100%; background:var(--accent); border-radius:999px; }
+      .bar-row .b-num{ flex:0 0 44px; text-align:right; color:var(--ink-soft); }
+
+      /* ===== guide ===== */
+      .stage-card{ border:1.5px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
+      .stage-card.now{ border-color:var(--green); background:var(--green-soft); }
+      .stage-card h3{ margin:0 0 6px; font-size:1.02rem; }
+      .stage-card h3 .now-tag{ background:var(--green); color:#fff; font-size:.7rem; border-radius:5px; padding:2px 7px; margin-left:8px; vertical-align:middle; }
+      .stage-card dl{ margin:0; display:grid; grid-template-columns:64px 1fr; gap:3px 10px; font-size:.9rem; }
+      .stage-card dt{ font-weight:800; color:var(--ink-soft); }
+      .stage-card dd{ margin:0; }
+      .guide-list{ margin:6px 0 0; padding-left:1.2em; }
+      .guide-list li{ margin:5px 0; }
+      .src-list{ font-size:.82rem; color:var(--ink-soft); }
+      .src-list a{ color:var(--blue); }
+
+      .toast{
+        position:fixed; left:50%; transform:translateX(-50%) translateY(20px); bottom:24px; z-index:60;
+        background:var(--ink); color:var(--bg); padding:12px 20px; border-radius:999px; font-weight:700;
+        opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; max-width:92vw; text-align:center;
+        box-shadow:0 6px 24px rgba(0,0,0,.25); font-size:.95rem;
+      }
+      .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+      .setup-banner{ border:2px solid var(--gold); background:var(--gold-soft); border-radius:14px; padding:14px; margin-bottom:16px; }
+      .setup-banner p{ margin:0 0 8px; font-weight:700; }
+      @media print{
+        nav.tabs,.toast,.no-print{ display:none !important; }
+        .wrap{ padding-bottom:10px; }
+        section.tab{ display:none; }
+        section.tab.print-target{ display:block; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="baby-head">
+        <div class="baby-face" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="26" r="15" fill="#FFD9C7"/><circle cx="18.5" cy="24" r="2" fill="#3B2A24"/><circle cx="29.5" cy="24" r="2" fill="#3B2A24"/><path d="M19 30c1.6 2 3.4 3 5 3s3.4-1 5-3" stroke="#3B2A24" stroke-width="2.2" stroke-linecap="round"/><circle cx="13.5" cy="29" r="2.6" fill="#FFB3A0"/><circle cx="34.5" cy="29" r="2.6" fill="#FFB3A0"/><path d="M24 4c1 3-1 4-3 5 2.5 1 5.5.5 7-1-1.5-.5-2-2-2-3.5" fill="#2E9E6B"/></svg>
+        </div>
+        <div>
+          <h1 id="babyName">赤ちゃん</h1>
+          <div class="sub" id="babySub">誕生日を設定すると月齢と段階が表示されます</div>
+        </div>
+        <div class="stage-chip" id="stageChip" hidden><span id="stageName"></span><small>現在の段階</small></div>
+      </header>
+
+      <nav class="tabs" role="tablist" aria-label="アプリのメニュー">
+        <button role="tab" data-tab="record" aria-selected="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          記録
+        </button>
+        <button role="tab" data-tab="foods" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L7 4.9"/><path d="m3.5 12 1.2 1.2L7 10.9"/><path d="m3.5 18 1.2 1.2L7 16.9"/></svg>
+          食材
+        </button>
+        <button role="tab" data-tab="stock" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M4 6l16 12M20 6L4 18M12 2l-2 3m2-3 2 3M12 22l-2-3m2 3 2-3M4 6l3.4.6M4 6 4.6 9.4M20 18l-3.4-.6m3.4.6-.6-3.4M20 6l-3.4.6M20 6l-.6 3.4M4 18l3.4-.6M4 18l.6-3.4"/></svg>
+          ストック
+        </button>
+        <button role="tab" data-tab="summary" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+          まとめ
+        </button>
+        <button role="tab" data-tab="guide" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 0 4 5.5Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+          ガイド
+        </button>
+        <button role="tab" data-tab="settings" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.23.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z"/></svg>
+          設定
+        </button>
+      </nav>
+
+      <!-- ===== 記録する ===== -->
+      <section class="tab active" id="tab-record" role="tabpanel">
+        <div class="setup-banner" id="setupBanner" hidden>
+          <p>最初に、赤ちゃんの誕生日と離乳食の開始日を設定してね。月齢に合った段階が自動で表示されます。</p>
+          <button class="btn btn-ghost btn-small" id="gotoSettings">設定を開く</button>
+        </div>
+
+        <div class="card">
+          <h2><span class="dot"></span>今日の離乳食を記録</h2>
+          <p class="hint">食材をタップして選ぶ → 量を選ぶ → 保存、の3ステップ。金色の点は「まだ食べていない食材」です。</p>
+          <div class="row">
+            <div class="field"><label for="logDate">日付</label><input type="date" id="logDate" /></div>
+            <div class="field"><label for="logTime">時刻</label><input type="time" id="logTime" /></div>
+            <div class="field"><label for="logMeal">何回目</label>
+              <select id="logMeal"><option>1回目</option><option>2回目</option><option>3回目</option><option>おやつ</option></select>
+            </div>
+          </div>
+          <div id="chipGroups"></div>
+          <div class="plate" id="plate"></div>
+
+          <div class="cat-label">食後の様子</div>
+          <div class="chips" id="reactionChips"></div>
+          <div class="cat-label">気になる症状（なければ未選択でOK）</div>
+          <div class="chips" id="symptomChips"></div>
+          <div class="field" style="margin-top:14px;">
+            <label for="logMemo">メモ（任意）</label>
+            <textarea id="logMemo" placeholder="例：にんじんは甘くてよく食べた、など"></textarea>
+          </div>
+          <button class="btn btn-primary" id="saveLog">この内容で記録する</button>
+        </div>
+
+        <div id="historyWrap">
+          <h2 style="font-size:1.08rem;font-weight:800;margin:20px 0 4px;">これまでの記録</h2>
+          <div id="history"></div>
+        </div>
+      </section>
+
+      <!-- ===== 食材チェック ===== -->
+      <section class="tab" id="tab-foods" role="tabpanel">
+        <div class="card">
+          <h2><span class="dot"></span>食材チェックリスト</h2>
+          <p class="hint">食べた食材を1タップでチェック。赤いバッジはアレルギーに注意したい食材です。保育園の食材チェック表づくりにも使えます。</p>
+          <div class="field" style="margin-bottom:10px;">
+            <label for="foodSearch">食材を検索</label>
+            <input type="search" id="foodSearch" placeholder="例：卵、にんじん、魚…" />
+          </div>
+          <div class="chips" id="stageFilter"></div>
+          <div style="margin-top:14px;">
+            <div style="display:flex;justify-content:space-between;font-size:.88rem;font-weight:700;">
+              <span id="progressLabel">食べた食材</span><span id="progressNum"></span>
+            </div>
+            <div class="progress-wrap"><div class="progress-bar" id="progressBar" style="width:0%"></div></div>
+          </div>
+          <div class="view-toggle no-print" style="margin-top:12px;">
+            <button class="btn btn-ghost btn-small" id="viewListBtn">リスト表示</button>
+            <button class="btn btn-ghost btn-small" id="viewTableBtn">チェック表（印刷用）</button>
+          </div>
+          <div id="foodList"></div>
+          <div id="foodTableWrap" hidden></div>
+        </div>
+      </section>
+
+      <!-- ===== 冷凍ストック ===== -->
+      <section class="tab" id="tab-stock" role="tabpanel">
+        <div class="card">
+          <h2><span class="dot"></span>冷凍ストックを追加</h2>
+          <p class="hint">週末の作り置きをブロック単位で記録。冷凍の目安は1週間以内に使い切ることです（再冷凍はしません）。</p>
+          <div class="row">
+            <div class="field" style="flex:2 1 180px;"><label for="stockName">品目</label>
+              <input type="text" id="stockName" list="stockNameList" placeholder="例：おかゆ、にんじんペースト" />
+              <datalist id="stockNameList"></datalist>
+            </div>
+            <div class="field"><label for="stockBlocks">個数（ブロック）</label><input type="number" id="stockBlocks" min="1" max="99" value="6" inputmode="numeric" /></div>
+            <div class="field"><label for="stockSize">1個の量</label>
+              <select id="stockSize"><option value="15">15ml</option><option value="25" selected>25ml</option><option value="50">50ml</option></select>
+            </div>
+            <div class="field"><label for="stockDate">冷凍した日</label><input type="date" id="stockDate" /></div>
+          </div>
+          <button class="btn btn-primary" id="addStock">ストックに追加</button>
+        </div>
+        <div class="card">
+          <h2><span class="dot"></span>いまの冷凍ストック</h2>
+          <div id="stockList"></div>
+        </div>
+      </section>
+
+      <!-- ===== 月のまとめ ===== -->
+      <section class="tab" id="tab-summary" role="tabpanel">
+        <div class="card">
+          <div class="month-nav">
+            <button id="prevMonth" aria-label="前の月">◀ 前の月</button>
+            <div class="month-title" id="monthTitle"></div>
+            <button id="nextMonth" aria-label="次の月">次の月 ▶</button>
+          </div>
+          <div class="stat-grid">
+            <div class="stat"><div class="num" id="statMeals">0</div><div class="lbl">食事の回数</div></div>
+            <div class="stat"><div class="num" id="statDays">0</div><div class="lbl">記録した日数</div></div>
+            <div class="stat"><div class="num" id="statNew">0</div><div class="lbl">初めての食材</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2><span class="dot"></span>食べた量の内訳</h2>
+          <p class="hint">記録した量（完食・半分・小さじなど）の割合です。</p>
+          <div id="amountBars"></div>
+        </div>
+        <div class="card">
+          <h2><span class="dot"></span>この月に初めて食べた食材</h2>
+          <div id="newFoods"></div>
+        </div>
+        <div class="card">
+          <h2><span class="dot"></span>よく食べた食材トップ5</h2>
+          <div id="topFoods"></div>
+        </div>
+      </section>
+
+      <!-- ===== ガイド ===== -->
+      <section class="tab" id="tab-guide" role="tabpanel">
+        <div class="card">
+          <h2><span class="dot"></span>離乳食の4段階（厚生労働省「授乳・離乳の支援ガイド」に基づく目安）</h2>
+          <p class="hint">月齢は目安です。赤ちゃんの様子に合わせて進めてください。</p>
+          <div id="stageCards"></div>
+        </div>
+        <div class="card">
+          <h2><span class="dot"></span>アレルギー注意食材の試し方</h2>
+          <ul class="guide-list">
+            <li>頻度が高いのは<strong>鶏卵・牛乳・小麦</strong>。心配だからと遅らせず、少量から段階的に試します。</li>
+            <li><strong>新しい食材は平日の午前中に</strong>。症状は多くが食後30分〜2時間以内に出るため、かかりつけ医の診療時間内に試すのが安心です。食後2時間は様子を見ます。</li>
+            <li>原則は<strong>1日1種類だけ新食材</strong>を増やし、同じ食材を2〜3日続けてから次へ。量を増やす日と新しい食材の日を重ねません。</li>
+            <li>卵：20分固ゆでの卵黄を耳かき1杯 → 小さじ1/8 → 1/4 → 1/2 → 1個分と増やし、慣れたら固ゆで卵白を少量 → 全卵へ。</li>
+            <li>小麦：ゆでうどん小さじ1/2から。パンがゆは乳成分が混ざることがあるので原材料を確認します。</li>
+            <li>記録は「食材・量・時刻・食後の様子」の4点セットが、そのまま受診時の情報になります。このアプリの毎食ログがその形になっています。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h2><span class="dot"></span>フリージング（冷凍）の目安</h2>
+          <ul class="guide-list">
+            <li>製氷皿や小分けトレー（15ml／25ml／50ml）で冷凍し、凍ったら袋へ移して<strong>日付を書く</strong>。</li>
+            <li><strong>1週間以内に使い切り</strong>、再冷凍はしない。食べるときは再加熱する。</li>
+            <li>完成品ではなく「主食＋野菜＋たんぱく質」を別々に冷凍しておくと、平日は組み合わせるだけで1食になります。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h2><span class="dot"></span>出典</h2>
+          <p class="src-list">
+            段階・量の目安：厚生労働省「授乳・離乳の支援ガイド（2019年改訂版）」に基づく解説 —
+            <a href="https://www.meiji.co.jp/baby/club/category/eat/point/ea_point114.html" target="_blank" rel="noopener">明治ほほえみクラブ</a>／
+            <a href="https://www.eiyou-chiba.or.jp/commons/shokuji-kou/generational/nyuyoujiki/" target="_blank" rel="noopener">千葉県栄養士会</a><br />
+            アレルギー食材の試し方：<a href="https://tsukuba-kids.com/topics/archives/1747" target="_blank" rel="noopener">つくばキッズクリニック</a>／
+            後期の鉄分：<a href="https://senmonka.baby-calendar.jp/questions/view/39409" target="_blank" rel="noopener">ベビーカレンダー専門家相談</a><br />
+            フリージングの1週間基準：<a href="https://ameblo.jp/hikari88912/entry-12979255394.html" target="_blank" rel="noopener">川崎市資料の解説</a>
+          </p>
+        </div>
+      </section>
+
+      <!-- ===== 設定 ===== -->
+      <section class="tab" id="tab-settings" role="tabpanel">
+        <div class="card">
+          <h2><span class="dot"></span>赤ちゃんの設定</h2>
+          <div class="row">
+            <div class="field"><label for="setName">呼び名（任意）</label><input type="text" id="setName" placeholder="例：○○ちゃん" /></div>
+            <div class="field"><label for="setBirth">誕生日</label><input type="date" id="setBirth" /></div>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <div class="field"><label for="setStart">離乳食の開始日</label><input type="date" id="setStart" /></div>
+            <div class="field"><label for="setStage">現在の段階</label>
+              <select id="setStage">
+                <option value="">月齢から自動</option>
+                <option value="0">初期 ゴックン期</option>
+                <option value="1">中期 モグモグ期</option>
+                <option value="2">後期 カミカミ期</option>
+                <option value="3">完了期 パクパク期</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary" id="saveSettings">設定を保存</button>
+        </div>
+        <div class="card">
+          <h2><span class="dot"></span>記録の書き出し・読み込み</h2>
+          <p class="hint">記録はCSVファイルに書き出せます。家族への共有や、表計算アプリで開くときに使えます。CSVを読み込むと、この端末の記録として取り込めます（ぴよログなど他アプリとの自動連携には対応していません）。</p>
+          <div class="row">
+            <button class="btn btn-ghost" id="exportLogs" style="flex:1;">毎食ログをCSVで書き出し</button>
+            <button class="btn btn-ghost" id="exportFoods" style="flex:1;">食材チェック表をCSVで書き出し</button>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <label class="btn btn-ghost" for="importFile" style="flex:1;">毎食ログのCSVを読み込む</label>
+            <input type="file" id="importFile" accept=".csv,text/csv" hidden />
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      "use strict";
+      /* ============ 食材マスタ（段階は厚労省ガイドの一般的目安） ============ */
+      /* [名前, カテゴリ, 開始段階(0初期/1中期/2後期/3完了期), アレルゲン, 注意メモ] */
+      var FOODS = [
+        ["おかゆ（10倍がゆ）","主食",0,null,null],
+        ["パンがゆ","主食",0,"小麦","乳成分が混ざることがあります。原材料を確認"],
+        ["うどん","主食",0,"小麦",null],
+        ["そうめん","主食",0,"小麦",null],
+        ["オートミール","主食",1,null,null],
+        ["パスタ・マカロニ","主食",1,"小麦",null],
+        ["軟飯・ごはん","主食",2,null,null],
+        ["コーンフレーク","主食",2,null,"無糖・プレーンなものを"],
+
+        ["にんじん","野菜・果物",0,null,null],
+        ["かぼちゃ","野菜・果物",0,null,null],
+        ["さつまいも","野菜・果物",0,null,null],
+        ["じゃがいも","野菜・果物",0,null,null],
+        ["たまねぎ","野菜・果物",0,null,null],
+        ["ほうれん草","野菜・果物",0,null,"葉先のやわらかい部分から"],
+        ["ブロッコリー","野菜・果物",0,null,"穂先の部分から"],
+        ["キャベツ","野菜・果物",0,null,null],
+        ["大根","野菜・果物",0,null,null],
+        ["かぶ","野菜・果物",0,null,null],
+        ["トマト","野菜・果物",0,null,"皮と種を取り除いて"],
+        ["とうもろこし","野菜・果物",0,null,"裏ごしして薄皮を取り除いて"],
+        ["バナナ","野菜・果物",0,null,null],
+        ["りんご","野菜・果物",0,null,"すりおろして"],
+        ["いちご","野菜・果物",0,null,null],
+        ["みかん","野菜・果物",0,null,"薄皮を取り除いて"],
+        ["小松菜","野菜・果物",1,null,"後期の鉄分補給にも"],
+        ["なす","野菜・果物",1,null,"皮を取り除いて"],
+        ["きゅうり","野菜・果物",1,null,null],
+        ["ピーマン","野菜・果物",1,null,null],
+        ["アスパラガス","野菜・果物",1,null,"穂先のやわらかい部分を"],
+        ["カリフラワー","野菜・果物",1,null,null],
+        ["しいたけ","野菜・果物",1,null,null],
+        ["枝豆","野菜・果物",1,null,"薄皮を取り除いてつぶす"],
+        ["グリーンピース","野菜・果物",1,null,"薄皮を取り除いて"],
+        ["梨","野菜・果物",1,null,null],
+        ["桃","野菜・果物",1,null,null],
+        ["すいか","野菜・果物",1,null,"種を取り除いて"],
+        ["メロン","野菜・果物",1,null,null],
+        ["ぶどう","野菜・果物",1,null,"4等分に切って与える"],
+        ["オクラ","野菜・果物",2,null,null],
+        ["ごぼう","野菜・果物",2,null,null],
+        ["れんこん","野菜・果物",2,null,null],
+        ["えのき","野菜・果物",2,null,null],
+        ["もやし","野菜・果物",2,null,null],
+        ["キウイフルーツ","野菜・果物",2,null,null],
+        ["マンゴー","野菜・果物",2,null,null],
+
+        ["豆腐","たんぱく質",0,null,null],
+        ["きな粉","たんぱく質",0,null,null],
+        ["白身魚（たい・かれい）","たんぱく質",0,null,null],
+        ["しらす","たんぱく質",0,null,"塩抜きして"],
+        ["卵黄（固ゆで）","たんぱく質",0,"卵","20分固ゆで。耳かき1杯から少しずつ"],
+        ["納豆","たんぱく質",1,null,"ひきわりが食べやすい"],
+        ["高野豆腐","たんぱく質",1,null,null],
+        ["豆乳","たんぱく質",1,null,"無調整のものを調理に"],
+        ["卵白（固ゆで）","たんぱく質",1,"卵","卵黄に慣れてから少量ずつ"],
+        ["鶏ささみ","たんぱく質",1,null,"筋を取り除いて"],
+        ["鶏むね肉","たんぱく質",1,null,null],
+        ["まぐろ","たんぱく質",1,null,null],
+        ["かつお","たんぱく質",1,null,null],
+        ["さけ","たんぱく質",1,null,null],
+        ["全卵","たんぱく質",2,"卵","卵黄・卵白に慣れてから"],
+        ["鶏ひき肉","たんぱく質",2,null,null],
+        ["豚ひき肉","たんぱく質",2,null,null],
+        ["牛ひき肉","たんぱく質",2,null,null],
+        ["レバー","たんぱく質",2,null,"後期は鉄分不足に注意。意識して取り入れる"],
+        ["ツナ（水煮）","たんぱく質",2,null,"塩分・油分に注意"],
+        ["青魚（さば・あじ）","たんぱく質",2,null,"骨と皮を取り除いて"],
+        ["えび","たんぱく質",2,"えび","アレルギーに注意。少量から"],
+        ["かに","たんぱく質",3,"かに","アレルギーに注意。少量から"],
+
+        ["ヨーグルト（無糖）","乳製品",1,"乳",null],
+        ["牛乳（調理用）","乳製品",1,"乳","飲用は1歳以降が目安"],
+        ["カッテージチーズ","乳製品",1,"乳",null],
+        ["バター","乳製品",1,"乳",null],
+        ["粉チーズ","乳製品",2,"乳",null],
+        ["プロセスチーズ","乳製品",2,"乳","塩分に注意"],
+
+        ["昆布だし","調味料・その他",0,null,null],
+        ["野菜スープ","調味料・その他",0,null,null],
+        ["しょうゆ","調味料・その他",1,null,"ごく少量から"],
+        ["みそ","調味料・その他",1,null,"ごく少量から"],
+        ["海苔","調味料・その他",1,null,"細かくちぎって"],
+        ["わかめ","調味料・その他",1,null,"細かく刻んで"],
+        ["サラダ油","調味料・その他",1,null,null],
+        ["ケチャップ","調味料・その他",2,null,null],
+        ["マヨネーズ","調味料・その他",2,"卵",null],
+        ["ひじき","調味料・その他",2,null,null],
+        ["ごま","調味料・その他",2,null,"すりごまで"],
+        ["そば","調味料・その他",3,"そば","アレルギーに注意。少量から慎重に"],
+        ["落花生（ピーナッツ）","調味料・その他",3,"落花生","アレルギーに注意。ペースト状で少量から"],
+        ["くるみ","調味料・その他",3,"くるみ","アレルギーに注意。細かく砕いて少量から"],
+        ["ハチミツ","調味料・その他",3,null,"1歳未満は絶対に与えない"]
+      ];
+      var CATS = ["主食","野菜・果物","たんぱく質","乳製品","調味料・その他"];
+      var STAGES = [
+        { name:"初期 ゴックン期", months:"5〜6ヶ月", meals:"1日1回", texture:"なめらかなペースト状（10倍がゆ）", amount:"小さじ1から開始", note:"開始のサインは首すわり・寝返り・5秒ほど座れる・食べ物に興味を示す・スプーンを舌で押し出さないこと。新食材は1日1種類・小さじ1から。つぶしがゆ→野菜→豆腐・白身魚・固ゆで卵黄の順が目安。味付けはなし。" },
+        { name:"中期 モグモグ期", months:"7〜8ヶ月", meals:"1日2回", texture:"舌でつぶせる豆腐の固さ（7倍がゆ→5倍がゆ）", amount:"7倍がゆ 50〜80g", note:"食事の時間を決めてリズムを。1食に穀類＋野菜・果物＋たんぱく質が揃うように。ごく少量の味付けを開始できます。" },
+        { name:"後期 カミカミ期", months:"9〜11ヶ月", meals:"1日3回", texture:"歯ぐきでつぶせるバナナの固さ（5倍がゆ→軟飯、粗みじん・角切り）", amount:"5倍がゆ 90g〜軟飯 80g", note:"鉄分不足に注意（レバー・赤身の肉や魚・卵黄・大豆製品・小松菜など）。鉄の推奨量は男児5.0mg／女児4.5mg/日が目安。手づかみ食べやコップ飲みの練習、丸飲みしていないか・うんちの硬さも観察を。" },
+        { name:"完了期 パクパク期", months:"12〜18ヶ月", meals:"1日3回＋おやつ1〜2回", texture:"歯ぐきで噛める肉団子の固さ", amount:"軟飯 90g〜ごはん 80g", note:"幼児食への移行期。栄養の大部分を食事から摂れるように。ハチミツは1歳を過ぎるまで禁止です。" }
+      ];
+      var AMOUNTS = ["小さじ1ほど","小さじ2〜3","半分くらい","ほぼ全部","完食"];
+      var REACTIONS = ["よく食べた","ふつう","あまり食べず","嫌がった"];
+      var SYMPTOMS = ["湿疹・発疹","嘔吐","下痢","せき","顔の腫れ"];
+
+      /* ============ 状態（このページを開いている間の記録） ============ */
+      var S = {
+        baby: { name:"", birth:"", start:"", stage:"" },
+        logs: [],   /* {id,date,time,meal,items:[{n,a}],reaction,symptoms:[],memo} */
+        tried: {},  /* foodName -> {first, pref, symp} */
+        stock: []   /* {id,name,blocks,size,date} */
+      };
+      var sel = {};       /* 記録フォームで選択中の食材 name -> amount index */
+      var selReaction = "";
+      var selSymptoms = {};
+      var foodFilter = "all";
+      var foodView = "list";
+      var sumCursor = null; /* {y, m} 表示中の月 */
+
+      var $ = function(id){ return document.getElementById(id); };
+      function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+      function todayStr(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+      function nowTime(){ var d=new Date(); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+      function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+      function foodByName(n){ for (var i=0;i<FOODS.length;i++){ if (FOODS[i][0]===n) return FOODS[i]; } return null; }
+      function fmtDate(ds){ if(!ds) return ""; var p=ds.split("-"); return Number(p[1])+"月"+Number(p[2])+"日"; }
+      function toast(msg){
+        var t=$("toast"); t.textContent=msg; t.classList.add("show");
+        clearTimeout(t._h); t._h=setTimeout(function(){ t.classList.remove("show"); },2600);
+      }
+
+      /* ============ 月齢・段階 ============ */
+      function ageInfo(){
+        if (!S.baby.birth) return null;
+        var b=new Date(S.baby.birth+"T00:00:00"), now=new Date();
+        if (isNaN(b.getTime()) || b>now) return null;
+        var months=(now.getFullYear()-b.getFullYear())*12+(now.getMonth()-b.getMonth());
+        var anchor=new Date(b.getFullYear(), b.getMonth()+months, b.getDate());
+        if (anchor>now){ months--; anchor=new Date(b.getFullYear(), b.getMonth()+months, b.getDate()); }
+        var days=Math.floor((now-anchor)/86400000);
+        var stage;
+        if (months<5) stage=-1; else if (months<=6) stage=0; else if (months<=8) stage=1; else if (months<=11) stage=2; else stage=3;
+        return { months:months, days:days, stage:stage };
+      }
+      function currentStage(){
+        if (S.baby.stage!=="" && S.baby.stage!=null) return Number(S.baby.stage);
+        var a=ageInfo(); return a ? a.stage : -1;
+      }
+      function renderHead(){
+        var a=ageInfo();
+        $("babyName").textContent = S.baby.name ? S.baby.name : "赤ちゃん";
+        if (a){
+          var s="生後"+a.months+"ヶ月"+(a.days? a.days+"日":"");
+          if (S.baby.start){
+            var sd=new Date(S.baby.start+"T00:00:00");
+            var diff=Math.floor((new Date(todayStr()+"T00:00:00")-sd)/86400000)+1;
+            if (diff>0) s+=" ・ 離乳食 "+diff+"日目";
+          }
+          $("babySub").textContent=s;
+        } else {
+          $("babySub").textContent = S.baby.birth ? "" : "誕生日を設定すると月齢と段階が表示されます";
+        }
+        var st=currentStage();
+        if (st>=0){ $("stageChip").hidden=false; $("stageName").textContent=STAGES[st].name; }
+        else if (a && a.stage===-1){ $("stageChip").hidden=false; $("stageName").textContent="開始準備中"; }
+        else { $("stageChip").hidden=true; }
+        $("setupBanner").hidden = !!S.baby.birth;
+      }
+
+      /* ============ タブ ============ */
+      document.querySelectorAll("nav.tabs button").forEach(function(btn){
+        btn.addEventListener("click", function(){
+          document.querySelectorAll("nav.tabs button").forEach(function(b){ b.setAttribute("aria-selected","false"); });
+          btn.setAttribute("aria-selected","true");
+          document.querySelectorAll("section.tab").forEach(function(s){ s.classList.remove("active","print-target"); });
+          var sec=$("tab-"+btn.dataset.tab); sec.classList.add("active");
+          if (btn.dataset.tab==="foods") sec.classList.add("print-target");
+          if (btn.dataset.tab==="summary") renderSummary();
+          window.scrollTo({top:0});
+        });
+      });
+      $("gotoSettings").addEventListener("click", function(){
+        document.querySelector('nav.tabs button[data-tab="settings"]').click();
+      });
+</script>
+    <script>
+      "use strict";
+      /* ============ 記録フォーム ============ */
+      function isTried(n){ return !!S.tried[n]; }
+      function renderChips(){
+        var wrap=$("chipGroups"); wrap.innerHTML="";
+        CATS.forEach(function(cat){
+          var label=document.createElement("div"); label.className="cat-label"; label.textContent=cat;
+          var box=document.createElement("div"); box.className="chips";
+          FOODS.filter(function(f){ return f[1]===cat; }).forEach(function(f){
+            var b=document.createElement("button");
+            b.type="button"; b.className="chip"+(f[3]?" alg":"");
+            b.setAttribute("aria-pressed", sel[f[0]]!==undefined ? "true":"false");
+            var html=esc(f[0]);
+            if (!isTried(f[0])) html+='<span class="new-dot" title="まだ食べていない食材"></span>';
+            if (f[3]) html+='<span class="alg-tag">'+esc(f[3])+'注意</span>';
+            if (f[4] && f[4].indexOf("絶対")!==-1) html+='<span class="warn-tag">1歳未満は禁止</span>';
+            b.innerHTML=html;
+            b.addEventListener("click", function(){
+              if (sel[f[0]]!==undefined){ delete sel[f[0]]; } else { sel[f[0]]=2; }
+              renderChips(); renderPlate();
+            });
+            box.appendChild(b);
+          });
+          wrap.appendChild(label); wrap.appendChild(box);
+        });
+      }
+      function renderPlate(){
+        var plate=$("plate"); plate.innerHTML="";
+        var names=Object.keys(sel);
+        if (!names.length){
+          plate.innerHTML='<div class="empty">上のチップから、食べた食材を選んでください</div>';
+          return;
+        }
+        names.forEach(function(n){
+          var first=!isTried(n);
+          var div=document.createElement("div"); div.className="plate-item";
+          var head='<div class="pi-head"><span class="pi-name">'+esc(n)+(first?' <span class="first-badge">初めて！</span>':"")+'</span>'+
+            '<button type="button" class="pi-remove" aria-label="'+esc(n)+'を取り消す">✕</button></div>';
+          div.innerHTML=head;
+          var seg=document.createElement("div"); seg.className="seg";
+          AMOUNTS.forEach(function(a, i){
+            var b=document.createElement("button"); b.type="button"; b.textContent=a;
+            b.setAttribute("aria-pressed", sel[n]===i?"true":"false");
+            b.addEventListener("click", function(){ sel[n]=i; renderPlate(); });
+            seg.appendChild(b);
+          });
+          div.appendChild(seg);
+          div.querySelector(".pi-remove").addEventListener("click", function(){ delete sel[n]; renderChips(); renderPlate(); });
+          plate.appendChild(div);
+        });
+      }
+      function renderPickers(){
+        var rc=$("reactionChips"); rc.innerHTML="";
+        REACTIONS.forEach(function(r){
+          var b=document.createElement("button"); b.type="button"; b.className="chip";
+          b.textContent=r; b.setAttribute("aria-pressed", selReaction===r?"true":"false");
+          b.addEventListener("click", function(){ selReaction = selReaction===r ? "" : r; renderPickers(); });
+          rc.appendChild(b);
+        });
+        var sc=$("symptomChips"); sc.innerHTML="";
+        SYMPTOMS.forEach(function(s){
+          var b=document.createElement("button"); b.type="button"; b.className="chip";
+          b.textContent=s; b.setAttribute("aria-pressed", selSymptoms[s]?"true":"false");
+          b.addEventListener("click", function(){ selSymptoms[s]=!selSymptoms[s]; renderPickers(); });
+          sc.appendChild(b);
+        });
+      }
+      function markTried(n, date, hasSymp){
+        if (!S.tried[n]) S.tried[n]={ first:date, pref:"", symp:false };
+        if (hasSymp) S.tried[n].symp=true;
+        if (date < S.tried[n].first) S.tried[n].first=date;
+      }
+      $("saveLog").addEventListener("click", function(){
+        var names=Object.keys(sel);
+        if (!names.length){ toast("食材を1つ以上選んでください"); return; }
+        var date=$("logDate").value || todayStr();
+        var symptoms=SYMPTOMS.filter(function(s){ return selSymptoms[s]; });
+        var newFoods=names.filter(function(n){ return !isTried(n); });
+        var entry={
+          id:uid(), date:date, time:$("logTime").value || nowTime(),
+          meal:$("logMeal").value,
+          items:names.map(function(n){ return { n:n, a:AMOUNTS[sel[n]] }; }),
+          reaction:selReaction, symptoms:symptoms, memo:$("logMemo").value.trim()
+        };
+        names.forEach(function(n){ markTried(n, date, symptoms.length>0); });
+        S.logs.unshift(entry);
+        /* 次の食事に向けてリセット（日付はそのまま） */
+        sel={}; selReaction=""; selSymptoms={}; $("logMemo").value="";
+        var todays=S.logs.filter(function(l){ return l.date===todayStr(); }).length;
+        var mealSel=$("logMeal");
+        mealSel.value = todays===0 ? "1回目" : todays===1 ? "2回目" : todays===2 ? "3回目" : "おやつ";
+        renderChips(); renderPlate(); renderPickers(); renderHistory(); renderFoods();
+        toast(newFoods.length ? "記録しました。初めての食材："+newFoods.join("、") : "記録しました");
+      });
+
+      /* ============ 履歴 ============ */
+      function renderHistory(){
+        var h=$("history"); h.innerHTML="";
+        if (!S.logs.length){
+          h.innerHTML='<div class="empty">まだ記録がありません。今日の離乳食から記録してみましょう。</div>';
+          return;
+        }
+        var sorted=S.logs.slice().sort(function(a,b){ return (b.date+b.time).localeCompare(a.date+a.time); });
+        var lastDay="";
+        sorted.forEach(function(l){
+          if (l.date!==lastDay){
+            lastDay=l.date;
+            var d=document.createElement("div"); d.className="log-day";
+            var wd=["日","月","火","水","木","金","土"][new Date(l.date+"T00:00:00").getDay()];
+            d.textContent=fmtDate(l.date)+"（"+wd+"）";
+            h.appendChild(d);
+          }
+          var e=document.createElement("div"); e.className="log-entry";
+          var html='<div class="log-top"><span class="log-time">'+esc(l.time)+'</span><span class="meal-tag">'+esc(l.meal)+"</span></div>";
+          html+='<ul class="log-items">'+l.items.map(function(it){
+            return "<li><span>"+esc(it.n)+(S.tried[it.n] && S.tried[it.n].first===l.date ? ' <span class="first-badge">初</span>' : "")+'</span><span class="amt">'+esc(it.a)+"</span></li>";
+          }).join("")+"</ul>";
+          html+='<div class="log-meta">';
+          if (l.reaction) html+='<span class="react-tag">'+esc(l.reaction)+"</span>";
+          l.symptoms.forEach(function(s){ html+='<span class="symp-tag">'+esc(s)+"</span>"; });
+          if (l.memo) html+='<span class="log-memo">'+esc(l.memo)+"</span>";
+          html+='<button type="button" class="log-del">削除</button></div>';
+          e.innerHTML=html;
+          e.querySelector(".log-del").addEventListener("click", function(){
+            S.logs=S.logs.filter(function(x){ return x.id!==l.id; });
+            renderHistory(); toast("記録を削除しました");
+          });
+          h.appendChild(e);
+        });
+      }
+</script>
+    <script>
+      "use strict";
+      /* ============ 食材チェック ============ */
+      var FILTERS=[["all","すべて"],["0","初期から"],["1","中期から"],["2","後期から"],["3","完了期から"],["tried","食べた"],["untried","まだ"]];
+      function renderStageFilter(){
+        var box=$("stageFilter"); box.innerHTML="";
+        FILTERS.forEach(function(pair){
+          var b=document.createElement("button"); b.type="button"; b.className="chip"; b.textContent=pair[1];
+          b.setAttribute("aria-pressed", foodFilter===pair[0]?"true":"false");
+          b.addEventListener("click", function(){ foodFilter=pair[0]; renderStageFilter(); renderFoods(); });
+          box.appendChild(b);
+        });
+      }
+      function filteredFoods(){
+        var q=($("foodSearch").value||"").trim();
+        return FOODS.filter(function(f){
+          if (q && f[0].indexOf(q)===-1) return false;
+          if (foodFilter==="tried") return isTried(f[0]);
+          if (foodFilter==="untried") return !isTried(f[0]);
+          if (foodFilter!=="all") return f[2]===Number(foodFilter);
+          return true;
+        });
+      }
+      function renderFoods(){
+        var list=$("foodList"), tw=$("foodTableWrap");
+        var total=FOODS.length, triedCount=FOODS.filter(function(f){ return isTried(f[0]); }).length;
+        $("progressNum").textContent=triedCount+" / "+total+" 食材";
+        $("progressBar").style.width=(total? Math.round(triedCount/total*100):0)+"%";
+        var foods=filteredFoods();
+        if (foodView==="table"){
+          list.hidden=true; tw.hidden=false;
+          if (!foods.length){ tw.innerHTML='<div class="empty">条件に合う食材がありません。</div>'; return; }
+          var rows=foods.map(function(f){
+            var t=S.tried[f[0]];
+            return "<tr><td>"+esc(f[0])+(f[3]?' <span class="alg-badge">'+esc(f[3])+"</span>":"")+"</td>"+
+              "<td>"+(t?"食べた":"まだ")+"</td><td>"+(t? esc(t.first):"―")+"</td>"+
+              "<td>"+(t && t.symp ? "症状あり":"症状なし")+"</td></tr>";
+          }).join("");
+          tw.innerHTML='<table class="check-table"><thead><tr><th>食材</th><th>食べたことがある</th><th>初めて食べた日</th><th>症状</th></tr></thead><tbody>'+rows+"</tbody></table>"+
+            '<p class="hint" style="margin-top:8px;">ブラウザの印刷機能で、この表を保育園提出用に印刷できます。</p>';
+          return;
+        }
+        tw.hidden=true; list.hidden=false;
+        if (!foods.length){ list.innerHTML='<div class="empty">条件に合う食材がありません。</div>'; return; }
+        list.innerHTML="";
+        CATS.forEach(function(cat){
+          var inCat=foods.filter(function(f){ return f[1]===cat; });
+          if (!inCat.length) return;
+          var label=document.createElement("div"); label.className="cat-label"; label.textContent=cat;
+          list.appendChild(label);
+          inCat.forEach(function(f){
+            var t=S.tried[f[0]];
+            var row=document.createElement("div"); row.className="food-row";
+            var sub=[];
+            sub.push(STAGES[f[2]].name.split(" ")[0]+"から");
+            if (t) sub.push("初回："+fmtDate(t.first));
+            var html='<div class="food-main"><div class="food-name">'+esc(f[0]);
+            if (f[3]) html+='<span class="alg-badge">'+esc(f[3])+"注意</span>";
+            if (f[4] && f[4].indexOf("絶対")!==-1) html+='<span class="alg-badge">'+esc(f[4])+"</span>";
+            else if (f[4]) html+='<span class="note-badge">'+esc(f[4])+"</span>";
+            html+="</div><div class=\"food-sub\">"+esc(sub.join(" ・ "));
+            if (t && t.symp) html+=' <span class="symp-flag">症状あり記録</span>';
+            html+="</div></div>";
+            html+='<button type="button" class="status-btn'+(t?" tried":"")+'">'+(t?"✓ 食べた":"まだ")+"</button>";
+            if (t){
+              html+='<div class="pref-seg" role="group" aria-label="好き嫌い">'+
+                [["like","好き"],["normal","ふつう"],["dislike","苦手"]].map(function(p){
+                  return '<button type="button" data-pref="'+p[0]+'" aria-pressed="'+(t.pref===p[0])+'">'+p[1]+"</button>";
+                }).join("")+"</div>";
+            }
+            row.innerHTML=html;
+            row.querySelector(".status-btn").addEventListener("click", function(){
+              if (S.tried[f[0]]) delete S.tried[f[0]];
+              else S.tried[f[0]]={ first:todayStr(), pref:"", symp:false };
+              renderFoods(); renderChips();
+            });
+            row.querySelectorAll("[data-pref]").forEach(function(pb){
+              pb.addEventListener("click", function(){
+                var cur=S.tried[f[0]]; if (!cur) return;
+                cur.pref = cur.pref===pb.dataset.pref ? "" : pb.dataset.pref;
+                renderFoods();
+              });
+            });
+            list.appendChild(row);
+          });
+        });
+      }
+      $("foodSearch").addEventListener("input", renderFoods);
+      $("viewListBtn").addEventListener("click", function(){ foodView="list"; renderFoods(); });
+      $("viewTableBtn").addEventListener("click", function(){ foodView="table"; renderFoods(); });
+
+      /* ============ 冷凍ストック ============ */
+      function daysSince(ds){ return Math.floor((new Date(todayStr()+"T00:00:00") - new Date(ds+"T00:00:00"))/86400000); }
+      function renderStock(){
+        var box=$("stockList"); box.innerHTML="";
+        var dl=$("stockNameList");
+        dl.innerHTML=FOODS.map(function(f){ return '<option value="'+esc(f[0])+'">'; }).join("");
+        if (!S.stock.length){
+          box.innerHTML='<div class="empty">ストックはまだありません。作り置きしたら上のフォームから追加してください。</div>';
+          return;
+        }
+        var sorted=S.stock.slice().sort(function(a,b){ return a.date.localeCompare(b.date); });
+        sorted.forEach(function(st){
+          var d=daysSince(st.date);
+          var badgeCls = d>=7 ? "old" : d>=5 ? "mid" : "";
+          var badgeTxt = d<=0 ? "今日冷凍" : d+"日経過"+(d>=7 ? "（1週間経過・早めに使い切って）":"");
+          var row=document.createElement("div"); row.className="stock-row";
+          row.innerHTML='<div class="stock-main"><div class="stock-name">'+esc(st.name)+'</div>'+
+            '<div class="stock-sub">'+fmtDate(st.date)+"に冷凍 ・ 1個"+st.size+'ml</div></div>'+
+            '<span class="age-badge '+badgeCls+'">'+badgeTxt+"</span>"+
+            '<div class="count-ctl"><button type="button" data-act="minus" aria-label="1個使う">−</button>'+
+            '<span class="count-num">'+st.blocks+'<small> 個</small></span>'+
+            '<button type="button" data-act="plus" aria-label="1個増やす">＋</button></div>'+
+            '<button type="button" class="btn btn-danger-ghost btn-small" data-act="del">削除</button>';
+          row.querySelector('[data-act="minus"]').addEventListener("click", function(){
+            st.blocks--; if (st.blocks<=0) S.stock=S.stock.filter(function(x){ return x.id!==st.id; });
+            renderStock();
+          });
+          row.querySelector('[data-act="plus"]').addEventListener("click", function(){ st.blocks++; renderStock(); });
+          row.querySelector('[data-act="del"]').addEventListener("click", function(){
+            S.stock=S.stock.filter(function(x){ return x.id!==st.id; }); renderStock(); toast("ストックを削除しました");
+          });
+          box.appendChild(row);
+        });
+      }
+      $("addStock").addEventListener("click", function(){
+        var name=$("stockName").value.trim();
+        var blocks=parseInt($("stockBlocks").value,10);
+        if (!name){ toast("品目を入力してください"); return; }
+        if (!blocks || blocks<1){ toast("個数を入力してください"); return; }
+        S.stock.push({ id:uid(), name:name, blocks:blocks, size:$("stockSize").value, date:$("stockDate").value || todayStr() });
+        $("stockName").value="";
+        renderStock(); toast("ストックに追加しました");
+      });
+
+      /* ============ 月のまとめ ============ */
+      function renderSummary(){
+        if (!sumCursor){ var n=new Date(); sumCursor={ y:n.getFullYear(), m:n.getMonth() }; }
+        $("monthTitle").textContent=sumCursor.y+"年"+(sumCursor.m+1)+"月";
+        var logs=S.logs.filter(function(l){
+          var d=new Date(l.date+"T00:00:00");
+          return d.getFullYear()===sumCursor.y && d.getMonth()===sumCursor.m;
+        });
+        $("statMeals").textContent=logs.length;
+        var daySet={}; logs.forEach(function(l){ daySet[l.date]=1; });
+        $("statDays").textContent=Object.keys(daySet).length;
+        var newOnes=Object.keys(S.tried).filter(function(n){
+          var d=new Date(S.tried[n].first+"T00:00:00");
+          return d.getFullYear()===sumCursor.y && d.getMonth()===sumCursor.m;
+        });
+        $("statNew").textContent=newOnes.length;
+        /* 量の内訳 */
+        var counts={}; AMOUNTS.forEach(function(a){ counts[a]=0; });
+        var totalItems=0, freq={};
+        logs.forEach(function(l){ l.items.forEach(function(it){ counts[it.a]=(counts[it.a]||0)+1; totalItems++; freq[it.n]=(freq[it.n]||0)+1; }); });
+        var bars=$("amountBars");
+        if (!totalItems){ bars.innerHTML='<div class="empty">この月の記録はまだありません。</div>'; }
+        else{
+          bars.innerHTML=AMOUNTS.map(function(a){
+            var c=counts[a]||0, pct=Math.round(c/totalItems*100);
+            return '<div class="bar-row"><span class="b-lbl">'+esc(a)+'</span><div class="bar-track"><div class="bar-fill" style="width:'+pct+'%"></div></div><span class="b-num">'+c+"回</span></div>";
+          }).join("");
+        }
+        /* 初めての食材 */
+        var nf=$("newFoods");
+        nf.innerHTML = newOnes.length
+          ? '<div class="chips">'+newOnes.sort().map(function(n){ return '<span class="chip" aria-pressed="false">'+esc(n)+"</span>"; }).join("")+"</div>"
+          : '<div class="empty">この月に初めて食べた食材はありません。</div>';
+        /* トップ5 */
+        var top=Object.keys(freq).sort(function(a,b){ return freq[b]-freq[a]; }).slice(0,5);
+        var tf=$("topFoods");
+        tf.innerHTML = top.length
+          ? top.map(function(n, i){
+              var pct=Math.round(freq[n]/totalItems*100);
+              return '<div class="bar-row"><span class="b-lbl">'+(i+1)+"．"+esc(n)+'</span><div class="bar-track"><div class="bar-fill" style="width:'+pct+'%"></div></div><span class="b-num">'+freq[n]+"回</span></div>";
+            }).join("")
+          : '<div class="empty">この月の記録はまだありません。</div>';
+      }
+      $("prevMonth").addEventListener("click", function(){ sumCursor.m--; if (sumCursor.m<0){ sumCursor.m=11; sumCursor.y--; } renderSummary(); });
+      $("nextMonth").addEventListener("click", function(){ sumCursor.m++; if (sumCursor.m>11){ sumCursor.m=0; sumCursor.y++; } renderSummary(); });
+
+      /* ============ ガイド ============ */
+      function renderGuide(){
+        var cur=currentStage();
+        $("stageCards").innerHTML=STAGES.map(function(s, i){
+          return '<div class="stage-card'+(i===cur?" now":"")+'"><h3>'+esc(s.name)+"（"+esc(s.months)+"）"+(i===cur?'<span class="now-tag">いまここ</span>':"")+"</h3>"+
+            "<dl><dt>回数</dt><dd>"+esc(s.meals)+"</dd>"+
+            "<dt>固さ</dt><dd>"+esc(s.texture)+"</dd>"+
+            "<dt>量の目安</dt><dd>"+esc(s.amount)+"</dd>"+
+            "<dt>ポイント</dt><dd>"+esc(s.note)+"</dd></dl></div>";
+        }).join("");
+      }
+
+      /* ============ 設定 ============ */
+      $("saveSettings").addEventListener("click", function(){
+        S.baby.name=$("setName").value.trim();
+        S.baby.birth=$("setBirth").value;
+        S.baby.start=$("setStart").value;
+        S.baby.stage=$("setStage").value;
+        renderHead(); renderGuide();
+        toast("設定を保存しました");
+      });
+
+      /* ============ CSV ============ */
+      function downloadCSV(filename, text){
+        var blob=new Blob(["\uFEFF"+text], { type:"text/csv;charset=utf-8" });
+        var a=document.createElement("a");
+        a.href=URL.createObjectURL(blob); a.download=filename;
+        document.body.appendChild(a); a.click();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }
+      function csvCell(v){ v=String(v==null?"":v); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
+      $("exportLogs").addEventListener("click", function(){
+        if (!S.logs.length){ toast("書き出す記録がありません"); return; }
+        var lines=["日付,時刻,回,食材,量,食後の様子,症状,メモ"];
+        S.logs.slice().sort(function(a,b){ return (a.date+a.time).localeCompare(b.date+b.time); }).forEach(function(l){
+          l.items.forEach(function(it){
+            lines.push([l.date,l.time,l.meal,it.n,it.a,l.reaction,l.symptoms.join("・"),l.memo].map(csvCell).join(","));
+          });
+        });
+        downloadCSV("離乳食ログ.csv", lines.join("\r\n"));
+        toast("CSVを書き出しました");
+      });
+      $("exportFoods").addEventListener("click", function(){
+        var lines=["食材,アレルゲン,食べたことがある,初めて食べた日,症状,好き嫌い"];
+        var prefMap={ like:"好き", normal:"ふつう", dislike:"苦手" };
+        FOODS.forEach(function(f){
+          var t=S.tried[f[0]];
+          lines.push([f[0], f[3]||"", t?"ある":"まだ", t?t.first:"", t&&t.symp?"症状あり":"症状なし", t?(prefMap[t.pref]||""):""].map(csvCell).join(","));
+        });
+        downloadCSV("食材チェック表.csv", lines.join("\r\n"));
+        toast("CSVを書き出しました");
+      });
+      function parseCSV(text){
+        var rows=[], row=[], cur="", inQ=false;
+        text=text.replace(/^\uFEFF/,"");
+        for (var i=0;i<text.length;i++){
+          var c=text[i];
+          if (inQ){
+            if (c==='"'){ if (text[i+1]==='"'){ cur+='"'; i++; } else inQ=false; }
+            else cur+=c;
+          } else if (c==='"') inQ=true;
+          else if (c===","){ row.push(cur); cur=""; }
+          else if (c==="\n" || c==="\r"){
+            if (c==="\r" && text[i+1]==="\n") i++;
+            row.push(cur); cur=""; if (row.length>1 || row[0]!=="") rows.push(row); row=[];
+          }
+          else cur+=c;
+        }
+        row.push(cur); if (row.length>1 || row[0]!=="") rows.push(row);
+        return rows;
+      }
+      $("importFile").addEventListener("change", function(ev){
+        var file=ev.target.files[0]; if (!file) return;
+        var reader=new FileReader();
+        reader.onload=function(){
+          try{
+            var rows=parseCSV(String(reader.result));
+            var added=0, byKey={};
+            rows.slice(1).forEach(function(r){
+              if (r.length<5 || !/^\d{4}-\d{2}-\d{2}$/.test(r[0])) return;
+              var key=r[0]+"|"+r[1]+"|"+r[2];
+              if (!byKey[key]){
+                byKey[key]={ id:uid(), date:r[0], time:r[1]||"10:00", meal:r[2]||"1回目", items:[], reaction:r[5]||"", symptoms:r[6]? r[6].split("・").filter(Boolean):[], memo:r[7]||"" };
+                S.logs.push(byKey[key]); added++;
+              }
+              byKey[key].items.push({ n:r[3], a:r[4] });
+              markTried(r[3], r[0], !!(r[6] && r[6].length));
+            });
+            ev.target.value="";
+            renderHistory(); renderFoods(); renderChips(); renderPlate();
+            toast(added ? added+"件の記録を読み込みました" : "読み込める記録が見つかりませんでした");
+          }catch(e){ toast("CSVの読み込みに失敗しました"); }
+        };
+        reader.readAsText(file);
+      });
+
+      /* ============ 初期化 ============ */
+      $("logDate").value=todayStr();
+      $("logTime").value=nowTime();
+      $("stockDate").value=todayStr();
+      renderHead(); renderChips(); renderPlate(); renderPickers();
+      renderHistory(); renderStageFilter(); renderFoods(); renderStock(); renderGuide(); renderSummary();
+    </script>
+  </body>
+</html>
+
+<script src="pwa.js"></script>
+<script type="module" src="sync.js"></script>
